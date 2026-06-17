@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  shows         Show[]
+  tasks         Task[]
+  reminders     Reminder[]
+  travelItems   TravelItem[]
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Show {
+  id              String    @id @default(cuid())
+  userId          String
+  title           String
+  venue           String?
+  city            String?
+  state           String?
+  country         String    @default("US")
+  date            DateTime
+  setTime         String?
+  doorsTime       String?
+  soundcheckTime  String?
+  status          String    @default("confirmed") // confirmed, pending, offer, cancelled
+  type            String    @default("headline")   // headline, support, festival
+  festival        String?
+  capacity        Int?
+  guarantee       Float?
+  backend         Float?
+  paidStatus      String    @default("unpaid")     // unpaid, partial, paid
+  lodgingStatus   String    @default("unknown")    // unknown, needed, booked, not_needed
+  lodgingName     String?
+  lodgingAddress  String?
+  travelRequired  Boolean   @default(true)
+  notes           String?
+  calendarEventId String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  travelItems TravelItem[]
+}
+
+model TravelItem {
+  id              String   @id @default(cuid())
+  userId          String
+  showId          String?
+  type            String   // flight, hotel, car_rental, train, ground_transport
+  title           String
+  confirmationNo  String?
+  departureTime   DateTime?
+  arrivalTime     DateTime?
+  departurePlace  String?
+  arrivalPlace    String?
+  airline         String?
+  flightNumber    String?
+  hotelName       String?
+  hotelAddress    String?
+  checkIn         DateTime?
+  checkOut        DateTime?
+  status          String   @default("pending") // pending, confirmed, cancelled
+  cost            Float?
+  notes           String?
+  calendarEventId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  show Show? @relation(fields: [showId], references: [id])
+}
+
+model Task {
+  id          String    @id @default(cuid())
+  userId      String
+  title       String
+  description String?
+  category    String    @default("general") // general, music, touring, business, personal
+  priority    String    @default("medium")  // low, medium, high, urgent
+  status      String    @default("open")    // open, in_progress, done, cancelled
+  dueDate     DateTime?
+  completedAt DateTime?
+  showId      String?
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Reminder {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  description String?
+  category    String   @default("general") // general, travel, health, finance, legal, personal
+  dueDate     DateTime
+  recurring   Boolean  @default(false)
+  recurPattern String? // monthly, yearly, weekly
+  dismissed   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model BriefingLog {
+  id        String   @id @default(cuid())
+  userId    String
+  date      DateTime
+  content   String
+  type      String   @default("daily") // daily, weekly
+  createdAt DateTime @default(now())
+}
